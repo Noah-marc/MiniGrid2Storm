@@ -48,7 +48,8 @@ Minigrid2Storm/
 │   └── utils.py                   #   Miscellaneous utilities
 │
 ├── logs/                          #   Log files and environment images (gitkeep'd, populated at runtime)
-├── training_RL_policies.ipynb     # Interactive notebook: walkthrough of environment setup and training
+├── docs/
+│   └── training_RL_policies.ipynb # Interactive notebook for environment setup and training
 ├── pyproject.toml                 # Project metadata and dependencies (managed by uv)
 └── README.md
 ```
