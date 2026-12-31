@@ -15,12 +15,10 @@ from utils.action_utils import (
     actions_to_bird_format
 )
 
-class ProbabilisticEnvWrapper(gym.Env):
+class ProbabilisticEnvWrapper(gym.Wrapper):
     """
     A wrapper for MiniGrid environments that introduces probabilistic action outcomes.
     It can also be converted to a Stormvogel model for formal verification.
-    The wrapper is an own gymansium Env, s.t. it can also be used for training policies with gym. 
-    However, it is not a Minigrid. It overrides some functions andforwards all unimplemented functions to the underlying MiniGrid env.
 
     Args: 
         env (MiniGridEnv): The MiniGrid environment to wrap.
@@ -45,26 +43,16 @@ class ProbabilisticEnvWrapper(gym.Env):
                 assert abs(sum(l)-1.0) < 1e-6 
         
         
-        self.env = env
+        super().__init__(env)
         self.used_actions = used_actions if used_actions is not None else [action for action in Actions]
         self.prob_distribution = prob_distribution if prob_distribution is not None else {action: [1/len(self.used_actions) for _ in self.used_actions] for action in self.used_actions}
         self.shield = shield  # Shield for action verification
         
         #keep track of added lava positions. Used in reset() to restore the lava, so that it stays at the same positions. 
         self.lava_pos:tuple[int,int] | None = None
-        #reset initial env such that env.agent_pos and other variables are initialized
-        self.env.reset() 
-        
-        self.action_space = env.action_space
-        self.observation_space = env.observation_space
-        self.metadata = getattr(env, 'metadata', {})
-        #set the own render mode similar to the underlying env. This works best for current use cases, but could be change din the future
-        self.render_mode = getattr(env, 'render_mode', None)
-        
-    def render(self): 
-        """ Although the wrapped env does have a render function, we need to explicitly define our own render function as the wrapper is an gymnasium env. This is probably should be changed in the future, but for now allows using the exisiting render method"""
-        return self.env.render()
-    
+        # Initialize the grid for callers that add lava before their first reset.
+        self.env.reset()
+
     def step(self, action: ActType):
         # Handle all possible action types from PPO and gym
         if isinstance(action, (int, np.integer, np.ndarray)):
@@ -76,7 +64,6 @@ class ProbabilisticEnvWrapper(gym.Env):
         if action_enum not in self.used_actions:
             return self.env.step(action_enum.value)  # Calling step with an action that is not used in a minigrid_env will result in no changes. We can spare the probabilistic steps for this, and just let the underlying env handle everything. 
             
-        #Note that here we do not use hasattr, because the envwrapper overwrites __getattr__ to forward all unimplemented functions to the underlying env. Hence, if self.env has an attribute shield, then the hasattr check might not work as expected
         if self.has_shield(): 
             # Convert MiniGrid Actions enum to StormVogel Action format for shield
             storm_action = to_stormvogel_action(action_enum)
@@ -92,17 +79,13 @@ class ProbabilisticEnvWrapper(gym.Env):
         return self.env.step(actual_action.value)
     
     def reset(self, seed:int | None = None, options=None): 
-        obs, info = self.env.reset(seed=seed, options=options)
+        obs, info = super().reset(seed=seed, options=options)
         
         #restore lava if it was added before
         if self.lava_pos is not None:
             self.env.grid.set(self.lava_pos[0], self.lava_pos[1], Lava())
             
         return obs, info
-
-    def __getattr__(self, name):
-        # Delegate all other attributes/methods to the wrapped env
-        return getattr(self.env, name) 
 
     def convert_to_probabilistic_storm(self):
         #We store states as hashes of envs using the MiniGridEnv.hash function, which returns the same hashes for deepcopies of same envs. When storing states as envs, the bird api will use the __hash__ and __eq__ functions of the env, which do not have the desired properties for deepcopies.
