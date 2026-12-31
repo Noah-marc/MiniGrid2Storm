@@ -15,5 +15,5 @@ For routine refactors, choose a focused check that exercises the affected bounda
 ## References by task
 
 - **Setup and entry points.** Use the [root README](README.md) for dependency setup and current experiment commands.
-- **Gymnasium and PPO integration.** Use the [training notebook](docs/training_RL_policies.ipynb) for registration, image observations, fixed resets, shield attachment through `env.unwrapped`, and the PPO workflow.
+- **Gymnasium and PPO integration.** Use the [training notebook](docs/training_RL_policies.ipynb) for registration, image observations, fixed resets, shield attachment through `env.get_wrapper_attr("set_shield")`, and the PPO workflow. Use `env.unwrapped` for the underlying MiniGrid environment.
 - **Model or shield semantics.** Use [A Framework for Shielding Gridworld Environments](docs/Thesis_Project_safe_RL.pdf), §§3–6, for the pipeline, faulty actions, MDP extraction, and the delta-shield definition. Read §7 when changing experiment protocols or interpreting the training results.

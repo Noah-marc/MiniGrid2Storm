@@ -54,25 +54,12 @@ def make_video_trigger(recording_timesteps: list, num_envs: int):
     return trigger
 
 
-def save_env_image(env, env_name: str, output_path: Path):
+def save_env_image(env: gym.Env, output_path: Path):
     """Render and save an image of the environment."""
     try:
         # Reset to get initial state
         env.reset()
-        # Access the unwrapped environment to render properly
-        # Try different unwrapping approaches to handle various wrapper configurations
-        try:
-            # First try direct access through wrapper
-            base_env = env.env
-        except AttributeError:
-            try:
-                # Try unwrapped for more complex wrapper chains
-                base_env = env.unwrapped.env
-            except AttributeError:
-                # Fall back to the env itself
-                base_env = env
-        
-        rgb_array = base_env.render()
+        rgb_array = env.render()
         if rgb_array is not None:
             # Save as image
             img = Image.fromarray(rgb_array)

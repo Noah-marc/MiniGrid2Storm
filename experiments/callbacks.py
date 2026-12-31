@@ -265,7 +265,7 @@ class GradualShieldReductionCallback(BaseCallback):
                     else:  # ignore_prob
                         # Update the ignore_prob in the shield
                         if hasattr(env, 'shield') and env.shield is not None:
-                            env.shield.ignore_prob = new_value
+                            env.shield.set_ignore_prob(new_value)
                         else:
                             # Should not happen unless shield was removed
                             print(f"Warning: No shield found in env {i} when trying to set ignore_prob")

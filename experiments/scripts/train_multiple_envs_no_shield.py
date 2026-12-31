@@ -167,14 +167,14 @@ def train_environment(env_name: str):
         env = gym.make(f"{env_name}-v0")
         env = ImgObsWrapper(env)
         env = ReseedWrapper(env, seeds=[FIXED_SEED])
-        env.unwrapped.add_lava()
+        env.get_wrapper_attr("add_lava")()
         return env
     
     # Create vectorized environment
-    env = DummyVecEnvRenderSubset([make_env for _ in range(NUM_ENVS)], num_env_render=1)
+    vec_env = DummyVecEnvRenderSubset([make_env for _ in range(NUM_ENVS)], num_env_render=1)
     
     # Add monitoring to track episode statistics for logging
-    env = VecMonitor(env, filename=str(log_dir / "monitor"))
+    env = VecMonitor(vec_env, filename=str(log_dir / "monitor"))
 
     # Add video recording at configured timesteps
     env = VecVideoRecorder(
@@ -189,7 +189,7 @@ def train_environment(env_name: str):
     
     # Save environment image (using first environment from the vectorized env)
     print(f"\n2. Saving environment image...")
-    save_env_image(env.get_attr('unwrapped')[0], env_name, env_image_path)
+    save_env_image(vec_env.envs[0], env_image_path)
     
     # Setup policy
     print(f"\n3. Configuring PPO policy...")
